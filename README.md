@@ -4,7 +4,7 @@
 
 India has millions of kirana shops, distributors, clinics, gyms and coaching centres that still run their business from paper registers and simple Excel sheets. They have the data but no time or tools to read it. Aankdo lets an owner **upload a sales sheet, or a photo of their khata, and ask questions in Hindi, English or Hinglish**, like *"Sabse zyada udhaar kiska baaki hai?"*. They get back a short answer, a chart, and the exact calculation behind it.
 
-**Live demo:** https://aankdo-287696693415.asia-south1.run.app → click **Try the demo shop**. No sign-up needed.
+**Live demo:** https://aankdo.com → click **Try the demo shop**. No sign-up needed.
 
 ![Landing page](docs/screenshots/landing.png)
 
@@ -82,7 +82,7 @@ Run the tests: `cd backend && pytest -q`
    `gcloud services enable secretmanager.googleapis.com` then
    `printf %s "YOUR_KEY" | gcloud secrets create gemini-api-key --data-file=-`
 
-   The script enables the required APIs, lets Cloud Run read the key from Secret Manager, builds the Docker image with Cloud Build, and deploys to Mumbai (`asia-south1`). It prints the live URL at the end.
+   The script enables the required APIs, lets Cloud Run read the key from Secret Manager, builds the Docker image with Cloud Build, and deploys to Singapore (`asia-southeast1`, which supports custom domains). It prints the live URL at the end.
 
    *Why an API key and not Vertex AI?* Free-trial billing accounts get only a small Gemini quota on Vertex AI. The key comes from a separate project with no billing attached, so it stays on Gemini's free tier. `llm.py` supports both, so switching later just means setting `GOOGLE_GENAI_USE_VERTEXAI=true`.
 

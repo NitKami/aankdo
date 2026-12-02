@@ -6,7 +6,7 @@
 
 param(
     [Parameter(Mandatory = $true)][string]$ProjectId,
-    [string]$Region = "asia-south1",   # Mumbai, closest to Delhi
+    [string]$Region = "asia-southeast1",   # Singapore: close to India and supports custom domains
     [string]$Service = "aankdo"
 )
 
