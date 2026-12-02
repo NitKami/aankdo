@@ -18,6 +18,17 @@ India has millions of kirana shops, distributors, clinics, gyms and coaching cen
 | **Demo shop** | "Sharma Kirana Store" with 6 months of realistic data (Diwali rush, slow payers, low stock) | Seeded generator in `backend/app/sample_data.py` |
 | **Accounts** | Each business sees only its own data | JWT auth, PBKDF2 password hashing, per-user storage |
 
+### Screenshots (live app, real Gemini answers)
+
+**Dashboard:** KPIs, AI-written weekly suggestions, trends, udhaar and stock alerts
+![Dashboard](docs/screenshots/dashboard.jpg)
+
+**Ask Aankdo:** the answer, an auto-picked chart, and the exact pandas code that produced the numbers
+![Chat](docs/screenshots/chat.jpg)
+
+**Ledger scan:** a photo of a bill becomes editable rows. Dates are read the Indian way, udhaar is detected, and the page total is cross-checked. Try it with `samples/sample_khata_bill.jpg`.
+![Ledger scan](docs/screenshots/ledger-scan.jpg)
+
 ## Architecture
 
 ```mermaid
