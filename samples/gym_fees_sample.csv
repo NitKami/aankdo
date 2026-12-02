@@ -1,0 +1,15 @@
+Date,Member,Plan,Fees,Payment Mode,Status
+01/10/2026,Ravi Kumar,Monthly,1500,UPI,
+03/10/2026,Neha Sharma,Quarterly,4000,Cash,
+05/10/2026,Arjun Mehta,Monthly,1500,Udhaar,Pending
+08/10/2026,Simran Kaur,Monthly,1500,UPI,
+12/10/2026,Karan Singh,Half-yearly,7500,UPI,
+15/10/2026,Pooja Verma,Monthly,1500,Udhaar,Paid
+01/11/2026,Ravi Kumar,Monthly,1500,UPI,
+02/11/2026,Arjun Mehta,Monthly,1500,Udhaar,Pending
+06/11/2026,Simran Kaur,Monthly,1500,Cash,
+10/11/2026,Rahul Jain,Monthly,1500,UPI,
+14/11/2026,Anjali Gupta,Quarterly,4000,UPI,
+20/11/2026,Pooja Verma,Monthly,1500,Udhaar,Pending
+01/12/2026,Ravi Kumar,Monthly,1500,UPI,
+02/12/2026,Simran Kaur,Monthly,1500,UPI,
