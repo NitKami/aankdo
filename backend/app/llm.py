@@ -1,16 +1,26 @@
 """Thin wrapper around Gemini (google-genai SDK).
 
 Development: set GEMINI_API_KEY (free key from Google AI Studio).
-Production on Google Cloud: set GOOGLE_GENAI_USE_VERTEXAI=true and GOOGLE_CLOUD_PROJECT,
-and the Cloud Run service account is used automatically (billed to your GCP credits).
+Production on Google Cloud: the key is stored in Secret Manager and injected as GEMINI_API_KEY,
+or set GOOGLE_GENAI_USE_VERTEXAI=true + GOOGLE_CLOUD_PROJECT to use Vertex AI instead.
+
+AANKDO_MODEL can be a comma-separated list, e.g. "gemini-3.6-flash,gemini-3.5-flash".
+If a model is overloaded (503) or rate-limited (429), the next one is tried, so a busy
+free tier degrades gracefully instead of failing the owner's question.
 """
 from __future__ import annotations
 
 import json
+import logging
 import re
+import time
 from functools import lru_cache
 
 from .config import settings
+
+log = logging.getLogger("aankdo.llm")
+
+RETRYABLE = {429, 500, 502, 503, 504}
 
 
 class AIUnavailable(RuntimeError):
@@ -28,6 +38,10 @@ def _client():
     return genai.Client(api_key=settings.gemini_api_key)
 
 
+def _models() -> list[str]:
+    return [m.strip() for m in settings.model.split(",") if m.strip()]
+
+
 def _config(system: str | None, json_mode: bool):
     from google.genai import types
 
@@ -35,6 +49,26 @@ def _config(system: str | None, json_mode: bool):
         system_instruction=system,
         response_mime_type="application/json" if json_mode else None,
     )
+
+
+def _generate(contents, config) -> str:
+    """Call Gemini, retrying briefly and falling back across models on overload."""
+    from google.genai import errors
+
+    last_error: Exception | None = None
+    for model in _models():
+        for attempt in range(2):
+            try:
+                resp = _client().models.generate_content(model=model, contents=contents, config=config)
+                return resp.text or ""
+            except errors.APIError as e:
+                last_error = e
+                code = getattr(e, "code", None)
+                log.warning("Gemini %s failed (attempt %s): %s %s", model, attempt + 1, code, str(e)[:200])
+                if code not in RETRYABLE:
+                    raise
+                time.sleep(1.5 * (attempt + 1))
+    raise last_error or RuntimeError("No Gemini model configured")
 
 
 def _parse_json(text: str) -> dict:
@@ -46,8 +80,7 @@ def _parse_json(text: str) -> dict:
 
 
 def generate_text(prompt: str, system: str | None = None) -> str:
-    resp = _client().models.generate_content(model=settings.model, contents=prompt, config=_config(system, False))
-    return (resp.text or "").strip()
+    return _generate(prompt, _config(system, False)).strip()
 
 
 def generate_json(prompt: str, system: str | None = None, image: tuple[bytes, str] | None = None) -> dict:
@@ -57,5 +90,4 @@ def generate_json(prompt: str, system: str | None = None, image: tuple[bytes, st
     if image:
         data, mime = image
         contents = [types.Part.from_bytes(data=data, mime_type=mime), prompt]
-    resp = _client().models.generate_content(model=settings.model, contents=contents, config=_config(system, True))
-    return _parse_json(resp.text)
+    return _parse_json(_generate(contents, _config(system, True)))

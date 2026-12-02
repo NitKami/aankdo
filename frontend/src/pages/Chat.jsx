@@ -13,6 +13,11 @@ const SUGGESTIONS = [
   'How much did UPI payments grow since June?',
 ]
 
+// Render **bold** from the model as real bold text instead of showing asterisks
+function RichText({ text }) {
+  return String(text).split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))
+}
+
 function AssistantMessage({ m }) {
   const [showTable, setShowTable] = useState(false)
   const [showCode, setShowCode] = useState(false)
@@ -20,7 +25,7 @@ function AssistantMessage({ m }) {
     <div className="msg msg-ai">
       <div className="msg-avatar">✦</div>
       <div className="msg-body">
-        <p className="msg-text">{m.content}</p>
+        <p className="msg-text"><RichText text={m.content} /></p>
         {m.table && <AgentChart chart={m.chart} rows={m.table.rows} />}
         <div className="msg-tools">
           {m.table && <button className="btn-chip" onClick={() => setShowTable(!showTable)}>{showTable ? 'Hide' : 'Show'} table ({m.table.rows.length})</button>}
