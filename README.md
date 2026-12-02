@@ -4,7 +4,7 @@
 
 India has millions of kirana shops, distributors, clinics, gyms and coaching centres that still run their business from paper registers and simple Excel sheets. They have the data but no time or tools to read it. Aankdo lets an owner **upload a sales sheet, or a photo of their khata, and ask questions in Hindi, English or Hinglish**, like *"Sabse zyada udhaar kiska baaki hai?"*. They get back a short answer, a chart, and the exact calculation behind it.
 
-**Live demo:** _add your Cloud Run URL here_ → click **Try the demo shop**. No sign-up needed.
+**Live demo:** https://aankdo-287696693415.asia-south1.run.app → click **Try the demo shop**. No sign-up needed.
 
 ![Landing page](docs/screenshots/landing.png)
 
@@ -78,7 +78,13 @@ Run the tests: `cd backend && pytest -q`
    ```powershell
    .\deploy.ps1 -ProjectId your-project-id
    ```
-   This enables the required APIs, lets Cloud Run call Gemini on Vertex AI (billed to your credits, no API key needed in production), builds the Docker image with Cloud Build, and deploys to Mumbai (`asia-south1`). It prints the live URL at the end.
+   Before the first deploy, store your Gemini key in Secret Manager (never in code or env files):
+   `gcloud services enable secretmanager.googleapis.com` then
+   `printf %s "YOUR_KEY" | gcloud secrets create gemini-api-key --data-file=-`
+
+   The script enables the required APIs, lets Cloud Run read the key from Secret Manager, builds the Docker image with Cloud Build, and deploys to Mumbai (`asia-south1`). It prints the live URL at the end.
+
+   *Why an API key and not Vertex AI?* Free-trial billing accounts get only a small Gemini quota on Vertex AI. The key comes from a separate project with no billing attached, so it stays on Gemini's free tier. `llm.py` supports both, so switching later just means setting `GOOGLE_GENAI_USE_VERTEXAI=true`.
 
 **Cost:** the service scales to zero when unused, and `--max-instances 1` caps spending. Light demo traffic fits comfortably in Cloud Run's free tier and the trial credit.
 
@@ -108,6 +114,7 @@ aankdo/
 ## Known limitations and roadmap
 
 - **Storage is per instance.** SQLite and CSVs live inside the container, so data resets when Cloud Run restarts. That's fine for a demo. Production would move to **Cloud SQL (Postgres)** for accounts and **Cloud Storage** for files.
+- **Free-tier AI can be busy.** Gemini's free tier sometimes returns "high demand" errors. `llm.py` retries and falls back across models (`AANKDO_MODEL` is a comma-separated list) so most questions still get answered.
 - **Sandbox has no time limit.** The AST checks block dangerous code, but a slow query could still run long. Next step: run analysis in a separate worker process with a timeout.
 - **Roadmap:** WhatsApp interface, automated udhaar reminders, demand forecasting for reorders, Tally/Vyapar import, and multi-branch businesses.
 

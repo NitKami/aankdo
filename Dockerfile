@@ -1,8 +1,8 @@
 # ---- 1. Build the React frontend ----
 FROM node:22-alpine AS web
 WORKDIR /web
-COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci --no-audit --no-fund
+COPY frontend/package*.json ./
+RUN if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
 COPY frontend/ ./
 RUN npm run build
 

@@ -72,11 +72,21 @@ def _generate(contents, config) -> str:
 
 
 def _parse_json(text: str) -> dict:
+    """Parse model JSON, tolerating the small mistakes LLMs make (code fences, \\' escapes, extra text)."""
     text = (text or "").strip()
     fenced = re.search(r"```(?:json)?\s*(.*?)```", text, re.S)
     if fenced:
-        text = fenced.group(1)
-    return json.loads(text)
+        text = fenced.group(1).strip()
+    candidates = [text, text.replace("\\'", "'")]
+    braces = re.search(r"\{.*\}", text, re.S)
+    if braces:
+        candidates += [braces.group(0), braces.group(0).replace("\\'", "'")]
+    for c in candidates:
+        try:
+            return json.loads(c, strict=False)
+        except json.JSONDecodeError:
+            continue
+    return json.loads(text, strict=False)  # raise the original error
 
 
 def generate_text(prompt: str, system: str | None = None) -> str:

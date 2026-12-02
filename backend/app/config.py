@@ -31,7 +31,7 @@ class Settings:
     use_vertex: bool = _bool("GOOGLE_GENAI_USE_VERTEXAI")
     gcp_project: str = os.getenv("GOOGLE_CLOUD_PROJECT", "")
     gcp_location: str = os.getenv("GOOGLE_CLOUD_LOCATION", "global")
-    model: str = os.getenv("AANKDO_MODEL", "gemini-3.5-flash,gemini-3.6-flash,gemini-3.5-flash-lite")
+    model: str = os.getenv("AANKDO_MODEL", "gemini-3.5-flash-lite,gemini-3.5-flash,gemini-3.6-flash")
 
     # Static frontend build (served by FastAPI in production)
     static_dir: Path = Path(os.getenv("AANKDO_STATIC_DIR", Path(__file__).resolve().parent.parent / "static"))

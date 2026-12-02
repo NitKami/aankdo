@@ -38,7 +38,7 @@ Reply with JSON only:
 
 EXPLAIN_SYSTEM = """You are Aankdo, a friendly business assistant for a small Indian shop owner.
 Explain analysis results simply, like a trusted munim would. Rules:
-- Reply in the same language and style as the question (English, Hindi, or Hinglish in Roman script).
+- Reply in the language given after "Reply in:". Do not greet the owner; start with the answer.
 - 2 to 4 short sentences. Lead with the direct answer and the key number.
 - Format money in Indian style with ₹ (e.g. ₹1,25,000). Plain text only: no markdown, asterisks or tables (the table is shown separately).
 - If useful, end with one practical suggestion. Never invent numbers that are not in the result.
@@ -100,6 +100,21 @@ def _valid_chart(chart, table: dict):
     return {"type": chart["type"], "x": chart["x"], "y": chart["y"], "title": str(chart.get("title", ""))[:80]}
 
 
+HINGLISH_WORDS = {
+    "kya", "kitna", "kitni", "kitne", "kiska", "kiski", "kaun", "kaunsa", "kab", "kaise", "kaisa", "hai", "hain",
+    "tha", "thi", "the", "mahine", "mahina", "sabse", "zyada", "jyada", "kam", "baaki", "baki", "udhaar", "udhar",
+    "bikri", "becha", "bika", "aaj", "kal", "pichhle", "pichle", "hafte", "saal", "mera", "meri", "mere", "batao",
+}
+
+
+def reply_language(question: str) -> str:
+    """Pick the reply language from the question itself, so English questions get English answers."""
+    if any("\u0900" <= ch <= "\u097f" for ch in question):
+        return "Hindi (Devanagari script)"
+    words = {w.strip("?.,!").lower() for w in question.split()}
+    return "Hinglish (Hindi in Roman script)" if len(words & HINGLISH_WORDS) >= 2 else "English"
+
+
 def _history_text(history: list[dict]) -> str:
     if not history:
         return ""
@@ -148,7 +163,8 @@ def answer(question: str, frames: dict[str, pd.DataFrame], business: str, histor
     chart = _valid_chart(out["chart"], table)
     preview = json.dumps(table["rows"][:25], ensure_ascii=False, default=str)
     text = llm.generate_text(
-        f"Business: {business}\nQuestion: {question}\nResult columns: {table['columns']}\n"
+        f"Business: {business}\nQuestion: {question}\nReply in: {reply_language(question)}\n"
+        f"Result columns: {table['columns']}\n"
         f"Result rows ({len(table['rows'])} shown, first 25 here): {preview}",
         system=EXPLAIN_SYSTEM,
     )
