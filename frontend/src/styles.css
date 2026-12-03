@@ -116,6 +116,20 @@ tr:last-child td { border-bottom: none; }
 .how li { margin: 10px 0; }
 .landing-foot { margin-top: 56px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 18px; }
 
+/* Demo picker */
+.demos { margin: 8px 0 56px; scroll-margin-top: 24px; }
+.demos h2 { font-size: 30px; }
+.demos > p { margin: 6px 0 20px; }
+.demo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.demo-card { text-align: left; display: flex; flex-direction: column; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; font: inherit; color: var(--ink); cursor: pointer; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.demo-card:hover:not(:disabled) { border-color: var(--marigold); transform: translateY(-2px); box-shadow: var(--shadow); }
+.demo-card:disabled { opacity: .6; cursor: wait; }
+.demo-icon { font-size: 28px; line-height: 1; margin-bottom: 8px; }
+.demo-label { font-size: 12px; font-weight: 700; color: var(--marigold); text-transform: uppercase; letter-spacing: .06em; }
+.demo-name { font-family: var(--serif); font-size: 19px; }
+.demo-blurb { color: var(--ink-2); font-size: 14px; flex: 1; margin-top: 2px; }
+.demo-go { margin-top: 12px; font-weight: 600; font-size: 14px; }
+
 /* Auth */
 .auth { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 32px 16px; }
 .auth a { text-decoration: none; }
@@ -211,6 +225,7 @@ tr:last-child td { border-bottom: none; }
 @media (max-width: 960px) {
   .hero { grid-template-columns: 1fr; padding-top: 40px; }
   .features, .takeaway-grid, .shimmer-row { grid-template-columns: 1fr; }
+  .demo-grid { grid-template-columns: 1fr 1fr; }
   .kpis { grid-template-columns: repeat(2, 1fr); }
   .grid-2 { grid-template-columns: 1fr; }
   .span-2 { grid-column: auto; }
@@ -222,4 +237,8 @@ tr:last-child td { border-bottom: none; }
   .main { padding: 18px 14px 40px; }
   .suggestions { grid-template-columns: 1fr; }
   .chat { height: calc(100vh - 150px); }
+}
+
+@media (max-width: 600px) {
+  .demo-grid { grid-template-columns: 1fr; }
 }

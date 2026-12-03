@@ -4,7 +4,7 @@
 
 India has millions of kirana shops, distributors, clinics, gyms and coaching centres that still run their business from paper registers and simple Excel sheets. They have the data but no time or tools to read it. Aankdo lets an owner **upload a sales sheet, or a photo of their khata, and ask questions in Hindi, English or Hinglish**, like *"Sabse zyada udhaar kiska baaki hai?"*. They get back a short answer, a chart, and the exact calculation behind it.
 
-**Live demo:** https://aankdo.com → click **Try the demo shop**. No sign-up needed.
+**Live demo:** https://aankdo.com → pick a demo business (kirana, medical store, gym, clinic, coaching centre or salon). No sign-up needed. Or create a free account and upload your own sheet.
 
 ![Landing page](docs/screenshots/landing.png)
 
@@ -15,8 +15,8 @@ India has millions of kirana shops, distributors, clinics, gyms and coaching cen
 | **Ask Aankdo** (AI analyst) | Plain-language answers with charts, in the language they asked in | Gemini writes pandas code from the table schema → code is safety-checked and run on the real data → Gemini explains the result |
 | **Dashboard** | Sales trend, top items, busiest weekdays, payment mix, udhaar to collect, items about to run out, money stuck in dead stock | Pure pandas, no AI needed. Works on messy real-world sheets |
 | **Ledger scan** | Photo of a handwritten bill or khata page → editable rows → saved into sales | Gemini vision with a strict JSON schema, Hindi/English handwriting, and a check that the page total matches the rows read |
-| **Demo shop** | "Sharma Kirana Store" with 6 months of realistic data (Diwali rush, slow payers, low stock) | Seeded generator in `backend/app/sample_data.py` |
-| **Accounts** | Each business sees only its own data | JWT auth, PBKDF2 password hashing, per-user storage |
+| **6 demo businesses** | Kirana store, medical store, gym, clinic, coaching centre and salon, each with 6 months of realistic data (Diwali rush, monsoon fevers, admission season, wedding season, slow payers, low stock). Wording adapts to the business: members, patients, students, pending fees | Seeded generators in `backend/app/demo_businesses.py` and `sample_data.py` |
+| **Accounts** | Sign up, log in, and your data is still there next week. Each business sees only its own data | JWT auth, PBKDF2 password hashing, Postgres on Cloud SQL, files in Cloud Storage |
 
 ### Screenshots (live app, real Gemini answers)
 
@@ -34,10 +34,11 @@ India has millions of kirana shops, distributors, clinics, gyms and coaching cen
 ```mermaid
 flowchart LR
     U[Owner's browser<br/>React + Recharts] -->|REST /api| API[FastAPI on Cloud Run]
-    API --> DS[(Datasets<br/>CSV + SQLite)]
+    API --> DB[(Cloud SQL<br/>Postgres: users, datasets)]
+    API --> GCS[(Cloud Storage<br/>uploaded files)]
     API --> INS[Insights engine<br/>pandas]
     API --> AG[Analyst agent]
-    AG -->|1. schema + question| G[Gemini<br/>Vertex AI]
+    AG -->|1. schema + question| G[Gemini API]
     G -->|2. pandas code| AG
     AG -->|3. AST check + run| SB[Sandbox]
     SB -->|4. result| AG
@@ -51,13 +52,14 @@ flowchart LR
 - **Code sandbox.** AI-written code is parsed with Python's `ast` module before it runs. Imports, dunder access, file and network I/O (`to_csv`, `read_*`, `open`), `eval`/`exec` and dynamic attribute access are blocked. The code only sees copies of the user's dataframes. If the code fails, the agent retries once and passes the error back to the model. See `backend/app/sandbox.py` and its tests.
 - **Messy data is the default.** Column names like *Particulars*, *Rakam*, *Party Name* or *Bill Date* are mapped to roles (item, amount, customer, date). Values like `₹1,200` are cleaned up. If only quantity × rate is given, the amount is derived. Try `samples/messy_shop_export.csv`.
 - **Built for the actual users.** Indian number formatting (₹1.2L), udhaar (credit) tracking, Hinglish questions and answers, and a mobile layout that works for photographing ledgers.
-- **One container.** FastAPI serves both the API and the built React app, so deployment is a single Cloud Run service that scales to zero when idle and costs nothing.
+- **One container, permanent data.** FastAPI serves both the API and the built React app, so deployment is a single Cloud Run service that scales to zero when idle. Accounts live in Postgres (Cloud SQL, connected over the Cloud SQL Unix socket) and files in a Cloud Storage bucket, so nothing is lost when Cloud Run restarts or redeploys. Locally, the same code falls back to SQLite and a `data/` folder with no setup (`storage.py`, `db.py`).
+- **Demo accounts clean themselves up.** Each "Try a demo" click creates a throwaway account; demo accounts older than 24 hours are deleted along with their files.
 
 ## Tech stack
 
-**Backend:** Python 3.12, FastAPI, pandas, SQLAlchemy (SQLite), PyJWT, Google Gen AI SDK (Gemini via AI Studio or Vertex AI)
+**Backend:** Python 3.12, FastAPI, pandas, SQLAlchemy (Postgres on Cloud SQL, SQLite locally), PyJWT, Google Gen AI SDK (Gemini via AI Studio or Vertex AI)
 **Frontend:** React 19, Vite, React Router, Recharts, hand-written CSS
-**Cloud:** Docker, Google Cloud Run, Cloud Build, Vertex AI
+**Cloud:** Docker, Google Cloud Run, Cloud SQL (Postgres 16), Cloud Storage, Secret Manager, Cloud Build
 **Quality:** pytest (sandbox security, insights, API flows with a mocked LLM), GitHub Actions CI
 
 ## Run it on your computer (Windows)
@@ -93,11 +95,11 @@ Run the tests: `cd backend && pytest -q`
    `gcloud services enable secretmanager.googleapis.com` then
    `printf %s "YOUR_KEY" | gcloud secrets create gemini-api-key --data-file=-`
 
-   The script enables the required APIs, lets Cloud Run read the key from Secret Manager, builds the Docker image with Cloud Build, and deploys to Singapore (`asia-southeast1`, which supports custom domains). It prints the live URL at the end.
+   The script enables the required APIs, creates a small Cloud SQL Postgres instance and a Cloud Storage bucket (first run only), keeps the database password and login-signing key in Secret Manager, builds the Docker image with Cloud Build, and deploys to Singapore (`asia-southeast1`, which supports custom domains). It prints the live URL at the end.
 
    *Why an API key and not Vertex AI?* Free-trial billing accounts get only a small Gemini quota on Vertex AI. The key comes from a separate project with no billing attached, so it stays on Gemini's free tier. `llm.py` supports both, so switching later just means setting `GOOGLE_GENAI_USE_VERTEXAI=true`.
 
-**Cost:** the service scales to zero when unused, and `--max-instances 1` caps spending. Light demo traffic fits comfortably in Cloud Run's free tier and the trial credit.
+**Cost:** Cloud Run scales to zero when unused and `--max-instances 2` caps spending. The smallest Cloud SQL instance (`db-f1-micro`, 10 GB HDD) costs about $9–10 a month, which the trial credit covers. Storage costs are a few cents.
 
 ## Project structure
 
@@ -112,6 +114,8 @@ aankdo/
 │   │   ├── ledger.py        # photo → structured rows
 │   │   ├── datastore.py     # upload parsing, column-role detection, cleaning
 │   │   ├── sample_data.py   # Sharma Kirana Store demo data
+│   │   ├── demo_businesses.py # pharmacy, gym, clinic, coaching, salon demos
+│   │   ├── storage.py       # Cloud Storage or local folder for files
 │   │   ├── llm.py           # Gemini wrapper (AI Studio or Vertex AI)
 │   │   ├── security.py      # password hashing + JWT
 │   │   └── routers/         # auth, datasets, ai endpoints
@@ -124,7 +128,6 @@ aankdo/
 
 ## Known limitations and roadmap
 
-- **Storage is per instance.** SQLite and CSVs live inside the container, so data resets when Cloud Run restarts. That's fine for a demo. Production would move to **Cloud SQL (Postgres)** for accounts and **Cloud Storage** for files.
 - **Free-tier AI can be busy.** Gemini's free tier sometimes returns "high demand" errors. `llm.py` retries and falls back across models (`AANKDO_MODEL` is a comma-separated list) so most questions still get answered.
 - **Sandbox has no time limit.** The AST checks block dangerous code, but a slow query could still run long. Next step: run analysis in a separate worker process with a timeout.
 - **Roadmap:** WhatsApp interface, automated udhaar reminders, demand forecasting for reorders, Tally/Vyapar import, and multi-branch businesses.

@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from .. import agent
 from ..config import settings
-from ..datastore import describe_frame, detect_kind, detect_roles, load_frame, read_upload, save_frame, user_dir
+from ..datastore import delete_frame, describe_frame, detect_kind, detect_roles, load_frame, read_upload, save_frame, user_key
 from ..db import Dataset, User, get_db
 from ..insights import sales_insights
 from ..security import current_user
@@ -71,11 +71,11 @@ async def upload(
     kind = detect_kind(list(df.columns)) if kind == "auto" else kind
     if kind not in {"sales", "stock", "other"}:
         kind = "other"
-    path = user_dir(user.id) / f"{kind}_{uuid.uuid4().hex[:10]}.csv"
+    path = user_key(user.id, f"{kind}_{uuid.uuid4().hex[:10]}.csv")
     save_frame(df, path)
     d = Dataset(
         user_id=user.id, name=(name or Path(file.filename or "Upload").stem)[:160], kind=kind,
-        path=str(path), rows=len(df), columns=describe_frame(df),
+        path=path, rows=len(df), columns=describe_frame(df),
     )
     db.add(d)
     db.commit()
@@ -92,7 +92,7 @@ def preview(dataset_id: int, user: User = Depends(current_user), db: Session = D
 @router.delete("/{dataset_id}")
 def delete(dataset_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
     d = get_owned(db, user, dataset_id)
-    Path(d.path).unlink(missing_ok=True)
+    delete_frame(d.path)
     db.delete(d)
     db.commit()
     return {"ok": True}

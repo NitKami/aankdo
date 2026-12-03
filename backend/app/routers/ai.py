@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from .. import agent, ledger, llm
-from ..datastore import clean_dataframe, describe_frame, load_frame, save_frame, user_dir
+from ..datastore import clean_dataframe, describe_frame, load_frame, save_frame, user_key
 from ..db import Dataset, User, get_db
 from ..insights import sales_insights
 from ..security import current_user
@@ -111,9 +111,9 @@ def save_ledger(body: LedgerSaveIn, user: User = Depends(current_user), db: Sess
         return {"added": len(new), "dataset": dataset_out(sales_ds)}
 
     df = clean_dataframe(new)
-    path = user_dir(user.id) / "sales_digitised.csv"
+    path = user_key(user.id, "sales_digitised.csv")
     save_frame(df, path)
-    d = Dataset(user_id=user.id, name="Digitised ledger", kind="sales", path=str(path),
+    d = Dataset(user_id=user.id, name="Digitised ledger", kind="sales", path=path,
                 rows=len(df), columns=describe_frame(df))
     db.add(d)
     db.commit()

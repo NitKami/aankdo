@@ -23,6 +23,10 @@ class Settings:
 
     # Storage
     data_dir: Path = Path(os.getenv("AANKDO_DATA_DIR", Path(__file__).resolve().parent.parent / "data"))
+    # Database: SQLite file by default; set DATABASE_URL (e.g. Postgres on Cloud SQL) to keep data across restarts
+    database_url: str = os.getenv("DATABASE_URL", "")
+    # Cloud Storage bucket for uploaded files (empty = local folder)
+    bucket: str = os.getenv("AANKDO_BUCKET", "")
     max_upload_mb: int = int(os.getenv("AANKDO_MAX_UPLOAD_MB", "10"))
     max_rows: int = int(os.getenv("AANKDO_MAX_ROWS", "200000"))
 

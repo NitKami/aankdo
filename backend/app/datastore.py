@@ -10,17 +10,18 @@ from pathlib import Path
 
 import pandas as pd
 
+from . import storage
 from .config import settings
 
 # Canonical role -> list of known column names (after normalisation).
 ROLE_ALIASES: dict[str, list[str]] = {
     "date": ["date", "bill_date", "invoice_date", "txn_date", "transaction_date", "dt", "tarikh", "order_date", "day"],
-    "item": ["item", "item_name", "product", "product_name", "particulars", "description", "saman", "maal", "sku_name", "service"],
+    "item": ["item", "item_name", "product", "product_name", "particulars", "description", "saman", "maal", "sku_name", "service", "course", "plan", "treatment", "test"],
     "category": ["category", "group", "item_group", "department", "type"],
     "quantity": ["quantity", "qty", "units", "matra", "nos", "pcs"],
     "rate": ["rate", "price", "unit_price", "mrp", "selling_price", "bhav"],
     "amount": ["amount", "total", "net_amount", "total_amount", "value", "rakam", "sale_amount", "bill_amount", "revenue", "fees"],
-    "customer": ["customer", "customer_name", "party", "party_name", "name", "grahak", "client", "patient", "member", "student"],
+    "customer": ["customer", "customer_name", "party", "party_name", "name", "grahak", "client", "patient", "member", "student", "patient_name", "member_name", "student_name", "client_name"],
     "payment_mode": ["payment_mode", "payment", "mode", "pay_mode", "payment_type"],
     "credit_status": ["credit_status", "udhaar_status", "status", "payment_status"],
     "current_stock": ["current_stock", "stock", "closing_stock", "in_stock", "stock_qty", "balance_qty"],
@@ -101,18 +102,25 @@ def read_upload(filename: str, content: bytes) -> pd.DataFrame:
     return clean_dataframe(df)
 
 
-def user_dir(user_id: int) -> Path:
-    path = settings.data_dir / f"user_{user_id}"
-    path.mkdir(parents=True, exist_ok=True)
-    return path
+def user_key(user_id: int, filename: str) -> str:
+    """Storage key for one of a user's files, e.g. user_12/sales_ab12.csv."""
+    return f"user_{user_id}/{filename}"
 
 
-def save_frame(df: pd.DataFrame, path: Path) -> None:
-    df.to_csv(path, index=False)
+def user_prefix(user_id: int) -> str:
+    return f"user_{user_id}/"
 
 
-def load_frame(path: str | Path) -> pd.DataFrame:
-    df = pd.read_csv(path)
+def save_frame(df: pd.DataFrame, key: str) -> None:
+    storage.write_bytes(key, df.to_csv(index=False).encode("utf-8"))
+
+
+def delete_frame(key: str) -> None:
+    storage.delete(key)
+
+
+def load_frame(key: str) -> pd.DataFrame:
+    df = pd.read_csv(io.BytesIO(storage.read_bytes(key)))
     roles = detect_roles(list(df.columns))
     if "date" in roles:
         df[roles["date"]] = pd.to_datetime(df[roles["date"]], errors="coerce")

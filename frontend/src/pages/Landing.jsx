@@ -1,5 +1,7 @@
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useSession, useStartDemo } from '../App'
+import { DEMO_BUSINESSES } from '../businessTypes'
 import { Logo } from '../components/Layout'
 
 const FEATURES = [
@@ -22,7 +24,15 @@ const FEATURES = [
 
 export default function Landing() {
   const { user } = useSession()
-  const { start, busy, error } = useStartDemo()
+  const { start, busy, busyKind, error } = useStartDemo()
+  const location = useLocation()
+
+  useEffect(() => {
+    if (location.hash === '#demos') document.getElementById('demos')?.scrollIntoView({ behavior: 'smooth' })
+  }, [location.hash])
+
+  const toDemos = () => document.getElementById('demos')?.scrollIntoView({ behavior: 'smooth' })
+
   return (
     <div className="landing">
       <header className="landing-top">
@@ -41,10 +51,9 @@ export default function Landing() {
             Upload your sales sheet or a photo of your khata, then just ask.
           </p>
           <div className="hero-cta">
-            <button className="btn btn-big" onClick={start} disabled={busy}>{busy ? 'Opening the shop…' : 'Try the demo shop →'}</button>
-            <span className="muted">No sign-up. Opens “Sharma Kirana Store” with 6 months of sales.</span>
+            <button className="btn btn-big" onClick={toDemos}>Try a demo business ↓</button>
+            <span className="muted">No sign-up. Pick a kirana store, clinic, gym and more, each with 6 months of data.</span>
           </div>
-          {error && <p className="error">{error}</p>}
         </div>
 
         <div className="hero-ledger" aria-hidden="true">
@@ -53,6 +62,23 @@ export default function Landing() {
           <div className="ledger-line"><span>Q.</span> Which items will run out this week?</div>
           <div className="ledger-line answer"><span>A.</span> Toor Dal and Parle-G have under 2 days of stock left. Order about 230 and 320 units.</div>
         </div>
+      </section>
+
+      <section className="demos" id="demos">
+        <h2>Pick a demo business</h2>
+        <p className="muted">Each one opens with six months of realistic records. Ask it anything.</p>
+        <div className="demo-grid">
+          {DEMO_BUSINESSES.map((d) => (
+            <button key={d.kind} className="demo-card" onClick={() => start(d.kind)} disabled={busy}>
+              <span className="demo-icon" aria-hidden="true">{d.icon}</span>
+              <span className="demo-label">{d.label}</span>
+              <strong className="demo-name">{d.name}</strong>
+              <span className="demo-blurb">{d.blurb}</span>
+              <span className="demo-go">{busyKind === d.kind ? 'Opening…' : 'Open demo →'}</span>
+            </button>
+          ))}
+        </div>
+        {error && <p className="error">{error}</p>}
       </section>
 
       <section className="features">

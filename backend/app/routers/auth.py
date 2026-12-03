@@ -1,12 +1,14 @@
 import secrets
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from .. import sample_data
-from ..datastore import describe_frame, save_frame, user_dir
+from ..datastore import describe_frame, save_frame, user_key, user_prefix
+from ..demo_businesses import DATASET_NAMES, DEMOS, generate_demo
+from .. import storage
 from ..db import Dataset, User, get_db
 from ..security import create_token, current_user, hash_password, verify_password
 
@@ -61,23 +63,50 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
     return _auth_response(user)
 
 
+def _cleanup_old_demos(db: Session, older_than_hours: int = 24) -> None:
+    """Demo accounts are throwaway: remove ones (and their files) older than a day."""
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=older_than_hours)
+    old = list(db.scalars(select(User).where(User.is_demo == 1, User.created_at < cutoff).limit(200)))
+    for u in old:
+        try:
+            storage.delete_prefix(user_prefix(u.id))
+        except Exception:  # noqa: BLE001 - cleanup must never break a demo
+            pass
+        db.execute(delete(Dataset).where(Dataset.user_id == u.id))
+        db.delete(u)
+    if old:
+        db.commit()
+
+
+@router.get("/demos")
+def list_demos():
+    return [{"kind": k, **v} for k, v in DEMOS.items()]
+
+
 @router.post("/demo")
-def demo(db: Session = Depends(get_db)):
-    """Create a fresh demo account for Sharma Kirana Store, preloaded with 6 months of data."""
+def demo(kind: str = "kirana", db: Session = Depends(get_db)):
+    """Create a fresh demo account for one business type, preloaded with 6 months of data."""
+    if kind not in DEMOS:
+        raise HTTPException(400, f"Unknown demo. Choose one of: {', '.join(DEMOS)}")
+    _cleanup_old_demos(db)
+    meta = DEMOS[kind]
     user = User(
-        name="Ramesh Sharma", email=f"demo-{secrets.token_hex(6)}@demo.aankdo",
+        name=meta["owner_name"], email=f"demo-{secrets.token_hex(6)}@demo.aankdo",
         password_hash=hash_password(secrets.token_urlsafe(16)),
-        business_name="Sharma Kirana Store", business_type="kirana", is_demo=1,
+        business_name=meta["business_name"], business_type=kind, is_demo=1,
     )
     db.add(user)
     db.commit()
 
-    sales, stock = sample_data.generate()
-    folder = user_dir(user.id)
-    for name, kind, df in (("Sales register (last 6 months)", "sales", sales), ("Stock register", "stock", stock)):
-        path = folder / f"{kind}_demo.csv"
-        save_frame(df, path)
-        db.add(Dataset(user_id=user.id, name=name, kind=kind, path=str(path), rows=len(df), columns=describe_frame(df)))
+    frames = generate_demo(kind)
+    sales_name, stock_name = DATASET_NAMES[kind]
+    for ds_kind, ds_name in (("sales", sales_name), ("stock", stock_name)):
+        if ds_kind not in frames or not ds_name:
+            continue
+        df = frames[ds_kind]
+        key = user_key(user.id, f"{ds_kind}_demo.csv")
+        save_frame(df, key)
+        db.add(Dataset(user_id=user.id, name=ds_name, kind=ds_kind, path=key, rows=len(df), columns=describe_frame(df)))
     db.commit()
     return _auth_response(user)
 

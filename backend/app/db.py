@@ -6,10 +6,13 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 from .config import settings
 
-engine = create_engine(
-    f"sqlite:///{settings.data_dir / 'aankdo.db'}",
-    connect_args={"check_same_thread": False},
-)
+if settings.database_url:
+    engine = create_engine(settings.database_url, pool_pre_ping=True, pool_size=5, max_overflow=5, pool_recycle=1800)
+else:
+    engine = create_engine(
+        f"sqlite:///{settings.data_dir / 'aankdo.db'}",
+        connect_args={"check_same_thread": False},
+    )
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

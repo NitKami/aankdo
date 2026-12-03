@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
-import { useSession, useStartDemo } from '../App'
+import { useNavigate } from 'react-router-dom'
+import { useSession } from '../App'
+import { businessCopy } from '../businessTypes'
 import { Bars, Donut, TrendChart } from '../components/Charts'
 import DataTable from '../components/DataTable'
 import { number, rupees, rupeesShort, shortDate } from '../format'
@@ -46,7 +48,8 @@ function Takeaways() {
 
 export default function Dashboard() {
   const { user } = useSession()
-  const demo = useStartDemo()
+  const navigate = useNavigate()
+  const copy = businessCopy(user.business_type)
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
 
@@ -66,7 +69,7 @@ export default function Dashboard() {
           <Link className="btn" to="/app/data">Upload sales sheet</Link>
           <Link className="btn btn-ghost" to="/app/scan">Scan a ledger photo</Link>
         </div>
-        <p className="muted small">Just exploring? <button className="btn-link" onClick={demo.start}>Open the demo shop</button></p>
+        <p className="muted small">Just exploring? <button className="btn-link" onClick={() => navigate('/#demos')}>Open a demo business</button></p>
       </div>
     )
   }
@@ -90,7 +93,7 @@ export default function Dashboard() {
           sub={change == null ? null : <span className={change >= 0 ? 'up' : 'down'}>{change >= 0 ? '▲' : '▼'} {Math.abs(change).toFixed(1)}% vs previous 30 days</span>} />
         <Kpi label="Bills" value={number(k.bills_30d)} sub={`${number(Math.round(k.bills_30d / 30))} a day on average`} />
         <Kpi label="Average bill" value={rupees(k.avg_bill_30d)} />
-        {k.pending_udhaar !== undefined && <Kpi label="Udhaar to collect" value={rupeesShort(k.pending_udhaar)} sub={`from ${k.udhaar_customers} customers`} tone="warn" />}
+        {k.pending_udhaar !== undefined && <Kpi label={copy.dues} value={rupeesShort(k.pending_udhaar)} sub={`from ${k.udhaar_customers} ${copy.people}`} tone="warn" />}
       </div>
 
       <Takeaways />
@@ -103,7 +106,7 @@ export default function Dashboard() {
 
         {data.top_items && (
           <section className="card">
-            <div className="card-head"><h3>Top items this month</h3></div>
+            <div className="card-head"><h3>{copy.topItems}</h3></div>
             <Bars data={data.top_items} x="item" y="amount" horizontal height={300} highlightMax />
           </section>
         )}
@@ -130,7 +133,7 @@ export default function Dashboard() {
 
         {data.pending_udhaar && (
           <section className="card">
-            <div className="card-head"><h3>Udhaar to collect</h3></div>
+            <div className="card-head"><h3>{copy.dues}</h3></div>
             <DataTable
               columns={[
                 { key: 'customer', label: 'Customer' },
@@ -158,7 +161,7 @@ export default function Dashboard() {
 
         {data.dead_stock?.length > 0 && (
           <section className="card span-2">
-            <div className="card-head"><h3>Stock not moving</h3><span className="muted small">No sales in the last 30 days</span></div>
+            <div className="card-head"><h3>{copy.slowStock}</h3><span className="muted small">No sales in the last 30 days</span></div>
             <DataTable
               columns={[{ key: 'item', label: 'Item' }, { key: 'in_stock', label: 'In stock' }, { key: 'blocked_value', label: 'Money stuck' }]}
               rows={data.dead_stock}

@@ -1,19 +1,19 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { useSession, useStartDemo } from '../App'
+import { useSession } from '../App'
 import { Logo } from '../components/Layout'
 
 const TYPES = [
-  ['kirana', 'Kirana / grocery'], ['retail', 'Retail shop'], ['distributor', 'Distributor / wholesaler'],
-  ['clinic', 'Clinic'], ['gym', 'Gym'], ['coaching', 'Coaching centre'], ['other', 'Other'],
+  ['kirana', 'Kirana / grocery'], ['retail', 'Retail shop'], ['pharmacy', 'Medical store'],
+  ['distributor', 'Distributor / wholesaler'], ['clinic', 'Clinic'], ['gym', 'Gym'],
+  ['coaching', 'Coaching centre'], ['salon', 'Salon / parlour'], ['other', 'Other'],
 ]
 
 export default function AuthPage({ mode }) {
   const isSignup = mode === 'signup'
   const { signIn } = useSession()
   const navigate = useNavigate()
-  const demo = useStartDemo()
   const [form, setForm] = useState({ name: '', email: '', password: '', business_name: '', business_type: 'kirana' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -53,8 +53,8 @@ export default function AuthPage({ mode }) {
           {isSignup ? <>Already have an account? <Link to="/login">Log in</Link></> : <>New here? <Link to="/signup">Create an account</Link></>}
         </p>
         <div className="divider"><span>or</span></div>
-        <button type="button" className="btn btn-ghost" onClick={demo.start} disabled={demo.busy}>
-          {demo.busy ? 'Opening…' : 'Try the demo shop instead'}
+        <button type="button" className="btn btn-ghost" onClick={() => navigate('/#demos')}>
+          Try a demo business instead
         </button>
       </form>
     </div>

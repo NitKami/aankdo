@@ -60,3 +60,37 @@ def test_chat_without_ai_key_gives_clear_error():
     h = {"Authorization": f"Bearer {c.post('/api/auth/demo').json()['token']}"}
     r = c.post("/api/ai/chat", headers=h, json={"question": "hello"})
     assert r.status_code == 503
+
+
+def test_every_demo_business_works():
+    from app.demo_businesses import DEMOS
+    c = _client()
+    assert len(c.get("/api/auth/demos").json()) == len(DEMOS)
+    for kind in DEMOS:
+        r = c.post(f"/api/auth/demo?kind={kind}")
+        assert r.status_code == 200, kind
+        assert r.json()["user"]["business_type"] == kind
+        h = {"Authorization": f"Bearer {r.json()['token']}"}
+        dash = c.get("/api/datasets/insights/dashboard", headers=h).json()
+        assert dash["kpis"]["sales_30d"] > 0, kind
+        assert dash.get("top_items"), kind
+
+
+def test_unknown_demo_rejected():
+    assert _client().post("/api/auth/demo?kind=spaceship").status_code == 400
+
+
+def test_deleting_dataset_removes_its_file():
+    from app import storage
+    from app.db import Dataset, SessionLocal
+    c = _client()
+    h = {"Authorization": f"Bearer {c.post('/api/auth/demo?kind=clinic').json()['token']}"}
+    ds = c.get("/api/datasets", headers=h).json()[0]
+    with SessionLocal() as db:
+        key = db.get(Dataset, ds["id"]).path
+    assert storage.read_bytes(key)
+    assert c.delete(f"/api/datasets/{ds['id']}", headers=h).status_code == 200
+    assert c.get("/api/datasets", headers=h).json() == []
+    import pytest
+    with pytest.raises(FileNotFoundError):
+        storage.read_bytes(key)

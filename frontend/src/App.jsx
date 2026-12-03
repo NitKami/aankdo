@@ -44,14 +44,15 @@ export function useStartDemo() {
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const start = async () => {
-    setBusy(true); setError('')
+  const [busyKind, setBusyKind] = useState('')
+  const start = async (kind = 'kirana') => {
+    setBusy(true); setBusyKind(kind); setError('')
     try {
-      signIn(await api('/api/auth/demo', { method: 'POST' }))
+      signIn(await api(`/api/auth/demo?kind=${encodeURIComponent(kind)}`, { method: 'POST' }))
       navigate('/app')
-    } catch (e) { setError(e.message) } finally { setBusy(false) }
+    } catch (e) { setError(e.message) } finally { setBusy(false); setBusyKind('') }
   }
-  return { start, busy, error }
+  return { start, busy, busyKind, error }
 }
 
 export default function App() {

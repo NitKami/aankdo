@@ -3,15 +3,8 @@ import { api } from '../api'
 import { useSession } from '../App'
 import { AgentChart } from '../components/Charts'
 import DataTable from '../components/DataTable'
+import { businessCopy } from '../businessTypes'
 
-const SUGGESTIONS = [
-  'Which 5 items made the most money this month?',
-  'Sabse zyada udhaar kiska baaki hai?',
-  'Compare this month vs last month by category',
-  'Which day of the week is busiest?',
-  'Pichhle 3 mahine ka total sale kitna tha?',
-  'How much did UPI payments grow since June?',
-]
 
 // Render **bold** from the model as real bold text instead of showing asterisks
 function RichText({ text }) {
@@ -79,7 +72,7 @@ export default function Chat() {
           <div className="chat-intro">
             <p>Namaste {user.name.split(' ')[0]}! Try one of these:</p>
             <div className="suggestions">
-              {SUGGESTIONS.map((s) => <button key={s} className="suggestion" onClick={() => ask(s)}>{s}</button>)}
+              {businessCopy(user.business_type).suggestions.map((s) => <button key={s} className="suggestion" onClick={() => ask(s)}>{s}</button>)}
             </div>
           </div>
         )}
