@@ -8,6 +8,9 @@ India has millions of kirana shops, distributors, clinics, gyms and coaching cen
 
 ![Landing page](docs/screenshots/landing.png)
 
+**Pick a demo business:** six ready-made businesses, each with six months of realistic records
+![Demo businesses](docs/screenshots/demos.jpg)
+
 ## What it does
 
 | Feature | What the owner gets | How it works |
@@ -20,10 +23,10 @@ India has millions of kirana shops, distributors, clinics, gyms and coaching cen
 
 ### Screenshots (live app, real Gemini answers)
 
-**Dashboard:** KPIs, AI-written weekly suggestions, trends, udhaar and stock alerts
+**Dashboard** (Sharma Medical Store demo): KPIs, AI-written weekly suggestions, trends, udhaar and stock alerts
 ![Dashboard](docs/screenshots/dashboard.jpg)
 
-**Ask Aankdo:** the answer, an auto-picked chart, and the exact pandas code that produced the numbers
+**Ask Aankdo** (FitZone Gym demo): the answer, an auto-picked chart, and the exact pandas code that produced the numbers
 ![Chat](docs/screenshots/chat.jpg)
 
 **Ledger scan:** a photo of a bill becomes editable rows. Dates are read the Indian way, udhaar is detected, and the page total is cross-checked. Try it with `samples/sample_khata_bill.jpg`.
