@@ -129,3 +129,15 @@ def test_ledger_save_new_user_fills_amount():
     assert r.status_code == 200, r.text
     dash = c.get("/api/datasets/insights/dashboard", headers=h).json()
     assert dash["kpis"]["total_sales"] == 56
+
+
+def test_page_is_never_stale_but_assets_are_cached():
+    """index.html must be rechecked on every visit; hashed assets can be cached forever."""
+    c = _client()
+    for path in ("/", "/app/ask"):
+        r = c.get(path)
+        assert r.status_code == 200 and r.headers["cache-control"] == "no-cache"
+    r = c.get("/assets/index-abc123.js")
+    assert r.status_code == 200 and "immutable" in r.headers["cache-control"]
+    assert c.get("/assets/missing.js").status_code == 404
+    assert c.get("/api/nope").status_code == 404
