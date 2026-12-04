@@ -12,8 +12,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     AANKDO_DATA_DIR=/tmp/aankdo-data
 WORKDIR /app
-COPY backend/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY backend/requirements.lock .
+# Exact, tested versions only (see requirements.lock)
+RUN pip install --no-cache-dir -r requirements.lock
 COPY backend/app ./app
 COPY --from=web /web/dist ./static
 RUN useradd --create-home aankdo && mkdir -p /tmp/aankdo-data && chown aankdo /tmp/aankdo-data
