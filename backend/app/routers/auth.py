@@ -1,5 +1,6 @@
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from functools import lru_cache
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -9,6 +10,8 @@ from sqlalchemy.orm import Session
 from ..datastore import describe_frame, save_frame, user_key, user_prefix
 from ..demo_businesses import DATASET_NAMES, DEMOS, generate_demo
 from .. import storage
+from ..config import today_ist
+from ..insights import sales_insights
 from ..db import Dataset, User, get_db
 from ..security import create_token, current_user, hash_password, verify_password
 
@@ -81,6 +84,40 @@ def _cleanup_old_demos(db: Session, older_than_hours: int = 24) -> None:
 @router.get("/demos")
 def list_demos():
     return [{"kind": k, **v} for k, v in DEMOS.items()]
+
+
+def _short_item(name: str) -> str:
+    """'Fortune Mustard Oil 1L' -> 'Fortune Mustard Oil' (drop the pack size)."""
+    words = name.split()
+    return " ".join(words[:-1]) if len(words) > 1 and any(ch.isdigit() for ch in words[-1]) else name
+
+
+@lru_cache(maxsize=2)
+def _kirana_preview(day: date) -> dict:
+    frames = generate_demo("kirana", end=day)
+    data = sales_insights(frames["sales"], frames["stock"])
+    top = (data.get("pending_udhaar") or [None])[0]
+    alerts = (data.get("reorder_alerts") or [])[:2]
+    return {
+        "date": day.isoformat(),
+        "top_udhaar": top and {
+            "customer": top["customer"], "amount": top["amount"],
+            "since": date.fromisoformat(top["oldest_date"]).strftime("%B"),
+        },
+        "running_out": [
+            {"item": _short_item(a["item"]), "days_left": a["days_left"], "suggested_order": a["suggested_order"]}
+            for a in alerts
+        ],
+    }
+
+
+@router.get("/demos/preview")
+def demo_preview():
+    """Today's real numbers from the kirana demo, for the example on the landing page.
+
+    The demo data is generated fresh each day, so these always match what the demo answers.
+    """
+    return _kirana_preview(today_ist())
 
 
 @router.post("/demo")

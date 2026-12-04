@@ -25,7 +25,11 @@ export async function api(path, { method = 'GET', body, form } = {}) {
   const res = await fetch(path, { method, headers, body: payload })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
-    if (res.status === 401) auth.clear()
+    if (res.status === 401 && headers.Authorization) {
+      // The saved login is no longer valid (expired, or a demo that was cleaned up): sign out everywhere
+      auth.clear()
+      window.dispatchEvent(new Event('aankdo:signed-out'))
+    }
     const detail = Array.isArray(data.detail) ? data.detail.map((d) => d.msg).join(', ') : data.detail
     const err = new Error(detail || `Something went wrong (${res.status})`)
     err.status = res.status

@@ -1,5 +1,4 @@
 import json
-from datetime import date
 
 import pandas as pd
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -7,6 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from .. import agent, ledger, llm
+from ..config import today_ist
 from ..datastore import clean_dataframe, describe_frame, load_frame, save_frame, user_key
 from ..db import Dataset, User, get_db
 from ..insights import sales_insights
@@ -91,7 +91,11 @@ class LedgerSaveIn(BaseModel):
 def save_ledger(body: LedgerSaveIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Append reviewed rows to the latest sales register (or start a new one)."""
     new = pd.DataFrame([r.model_dump() for r in body.rows])
-    new["date"] = pd.to_datetime(new["date"], errors="coerce").fillna(pd.Timestamp(date.today()))
+    # Columns that are empty in every row arrive as object dtype; make them numeric so
+    # quantity x rate (and the later merge) work even when a khata page only has amounts.
+    for col in ("quantity", "rate", "amount"):
+        new[col] = pd.to_numeric(new[col], errors="coerce").astype("float64")
+    new["date"] = pd.to_datetime(new["date"], errors="coerce").fillna(pd.Timestamp(today_ist()))
     new["customer"] = new["customer"].fillna("Walk-in")
     new["payment_mode"] = new["payment_mode"].fillna("Cash")
     missing_amt = new["amount"].isna() & new["quantity"].notna() & new["rate"].notna()

@@ -16,6 +16,8 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
+from .config import today_ist
+
 from . import sample_data
 
 DIWALI = date(2026, 11, 8)
@@ -295,7 +297,7 @@ DATASET_NAMES = {
 
 def generate_demo(kind: str, end: date | None = None) -> dict[str, pd.DataFrame]:
     """Return {"sales": df, optionally "stock": df} for a demo business type."""
-    end = end or date.today()
+    end = end or today_ist()
     if kind == "kirana":
         sales, stock = sample_data.generate(end=end)
         return {"sales": sales, "stock": stock}

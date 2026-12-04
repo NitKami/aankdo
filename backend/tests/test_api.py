@@ -94,3 +94,38 @@ def test_deleting_dataset_removes_its_file():
     import pytest
     with pytest.raises(FileNotFoundError):
         storage.read_bytes(key)
+
+
+def test_landing_preview_matches_demo_dashboard():
+    """The example on the landing page must show the same numbers the demo shop answers with."""
+    c = _client()
+    preview = c.get("/api/auth/demos/preview").json()
+    token = c.post("/api/auth/demo?kind=kirana").json()["token"]
+    dash = c.get("/api/datasets/insights/dashboard", headers={"Authorization": f"Bearer {token}"}).json()
+    top = dash["pending_udhaar"][0]
+    assert preview["top_udhaar"]["customer"] == top["customer"]
+    assert preview["top_udhaar"]["amount"] == top["amount"]
+    assert preview["date"] == dash["kpis"]["period_end"]
+    assert [a["suggested_order"] for a in preview["running_out"]] == [a["suggested_order"] for a in dash["reorder_alerts"][:2]]
+
+
+def test_ledger_save_with_amounts_only():
+    """Khata pages often have just an amount per line, with no quantity or rate."""
+    c = _client()
+    h = {"Authorization": f"Bearer {c.post('/api/auth/demo').json()['token']}"}
+    rows = [{"item": "Atta", "amount": 285, "payment_mode": "Udhaar"}, {"item": "Dal", "customer": "Gupta ji", "amount": 168}]
+    r = c.post("/api/ai/ledger/save", headers=h, json={"rows": rows})
+    assert r.status_code == 200, r.text
+    assert r.json()["added"] == 2
+    assert c.get("/api/datasets/insights/dashboard", headers=h).status_code == 200
+
+
+def test_ledger_save_new_user_fills_amount():
+    c = _client()
+    r = c.post("/api/auth/signup", json={"name": "Ravi", "email": "ravi@example.com", "password": "secret123",
+                                          "business_name": "Ravi Store"})
+    h = {"Authorization": f"Bearer {r.json()['token']}"}
+    r = c.post("/api/ai/ledger/save", headers=h, json={"rows": [{"item": "Salt", "quantity": 2, "rate": 28}]})
+    assert r.status_code == 200, r.text
+    dash = c.get("/api/datasets/insights/dashboard", headers=h).json()
+    assert dash["kpis"]["total_sales"] == 56

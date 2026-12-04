@@ -8,7 +8,9 @@ const FIELDS = [
   ['date', 'Date', 'date'], ['customer', 'Customer', 'text'], ['item', 'Item', 'text'], ['quantity', 'Qty', 'number'],
   ['unit', 'Unit', 'text'], ['rate', 'Rate', 'number'], ['amount', 'Amount', 'number'], ['payment_mode', 'Payment', 'select'],
 ]
-const blankRow = () => ({ date: new Date().toISOString().slice(0, 10), customer: '', item: '', quantity: 1, unit: '', rate: null, amount: null, payment_mode: 'Cash' })
+// Today's date in the owner's own timezone (toISOString would give yesterday before 5:30 AM in India)
+const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
+const blankRow = () => ({ date: localToday(), customer: '', item: '', quantity: 1, unit: '', rate: null, amount: null, payment_mode: 'Cash' })
 
 export default function Scan() {
   const { config } = useSession()

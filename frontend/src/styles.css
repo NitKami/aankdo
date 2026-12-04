@@ -106,6 +106,8 @@ tr:last-child td { border-bottom: none; }
 .ledger-line { min-height: 40px; display: flex; gap: 10px; align-items: baseline; padding-top: 12px; padding-bottom: 6px; font-size: 16px; line-height: 1.35; }
 .ledger-line span { font-weight: 700; color: var(--marigold); }
 .ledger-line.answer { color: var(--ink-2); font-style: italic; padding-left: 18px; }
+.ledger-line.ledger-loading { color: var(--muted); }
+.ledger-note { margin-top: 10px; padding-left: 18px; font-size: 12px; color: var(--muted); }
 .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
 .feature { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
 .feature h3 { font-family: var(--serif); font-size: 20px; margin: 10px 0 8px; }

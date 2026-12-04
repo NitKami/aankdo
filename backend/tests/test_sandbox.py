@@ -27,6 +27,7 @@ def test_lambda_and_chart_allowed():
     "result = eval('1+1')",
     "result = getattr(sales, 'to_csv')",
     "result = sales.eval('amount * 2')",
+    "while True:\n    pass\nresult = 1",
 ])
 def test_blocks_unsafe_code(code):
     with pytest.raises(UnsafeCode):

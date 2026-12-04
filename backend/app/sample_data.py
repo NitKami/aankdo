@@ -10,6 +10,8 @@ from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 
+from .config import today_ist
+
 # item, category, unit, selling rate (₹), cost rate (₹), popularity weight
 ITEMS = [
     ("Aashirvaad Atta 5kg", "Atta, Rice & Dal", "pack", 285, 262, 9),
@@ -70,7 +72,7 @@ DIWALI = date(2026, 11, 8)
 
 def generate(end: date | None = None, days: int = 183, seed: int = 7) -> tuple[pd.DataFrame, pd.DataFrame]:
     rng = np.random.default_rng(seed)
-    end = end or date.today()
+    end = end or today_ist()
     start = end - timedelta(days=days - 1)
     rows = []
     bill_no = 1000

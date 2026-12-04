@@ -39,7 +39,8 @@ def check_code(code: str) -> ast.Module:
         raise UnsafeCode(f"Syntax error: {e}") from e
     for node in ast.walk(tree):
         if isinstance(node, (ast.Import, ast.ImportFrom, ast.Global, ast.Nonlocal, ast.AsyncFunctionDef,
-                             ast.ClassDef, ast.With, ast.AsyncWith, ast.Try, ast.Raise, ast.Delete)):
+                             ast.ClassDef, ast.With, ast.AsyncWith, ast.Try, ast.Raise, ast.Delete,
+                             ast.While)):  # while loops could spin forever; pandas never needs them
             raise UnsafeCode(f"'{type(node).__name__}' is not allowed")
         if isinstance(node, ast.Name) and (node.id in BLOCKED_NAMES or node.id.startswith("__")):
             raise UnsafeCode(f"Use of '{node.id}' is not allowed")

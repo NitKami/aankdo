@@ -14,20 +14,30 @@ export const useSession = () => useContext(SessionContext)
 
 function SessionProvider({ children }) {
   const [user, setUser] = useState(null)
-  const [config, setConfig] = useState({ ai_enabled: false })
-  const [loading, setLoading] = useState(true)
+  const [config, setConfig] = useState(null)
+  const [userLoading, setUserLoading] = useState(true)
 
   useEffect(() => {
-    api('/api/config').then(setConfig).catch(() => {})
-    if (!auth.token) { setLoading(false); return }
-    api('/api/auth/me').then(setUser).catch(() => auth.clear()).finally(() => setLoading(false))
+    // Wait for the server config before showing app pages, so a slow first load never
+    // flashes "AI isn't switched on" while the answer is still on its way.
+    api('/api/config').then(setConfig).catch(() => setConfig({ ai_enabled: false }))
+    if (!auth.token) { setUserLoading(false); return }
+    api('/api/auth/me').then(setUser).catch(() => auth.clear()).finally(() => setUserLoading(false))
   }, [])
+
+  useEffect(() => {
+    const onSignedOut = () => setUser(null)
+    window.addEventListener('aankdo:signed-out', onSignedOut)
+    return () => window.removeEventListener('aankdo:signed-out', onSignedOut)
+  }, [])
+
+  const loading = userLoading || config === null
 
   const signIn = useCallback((res) => { auth.set(res.token); setUser(res.user) }, [])
   const signOut = useCallback(() => { auth.clear(); setUser(null) }, [])
 
   return (
-    <SessionContext.Provider value={{ user, config, loading, signIn, signOut }}>
+    <SessionContext.Provider value={{ user, config: config || { ai_enabled: false }, loading, signIn, signOut }}>
       {children}
     </SessionContext.Provider>
   )

@@ -1,11 +1,12 @@
-fastapi>=0.115
-uvicorn[standard]>=0.30
-pandas>=2.2
-numpy>=1.26
-openpyxl>=3.1
-python-multipart>=0.0.9
-pyjwt>=2.8
-sqlalchemy>=2.0
-google-genai>=1.0
-psycopg[binary]>=3.2
-google-cloud-storage>=2.18
+# Versions are capped at the next major release so a redeploy can't silently pull in breaking changes.
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+pandas>=3.0,<4
+numpy>=2.0,<3
+openpyxl>=3.1,<4
+python-multipart>=0.0.9,<1
+pyjwt>=2.8,<3
+sqlalchemy>=2.0,<3
+google-genai>=1.0,<4
+psycopg[binary]>=3.2,<4
+google-cloud-storage>=2.18,<4

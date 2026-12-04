@@ -1,5 +1,6 @@
 """App settings, read from environment variables (or a .env file in development)."""
 import os
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 # Load backend/.env if present (simple parser, no extra dependency)
@@ -47,3 +48,13 @@ class Settings:
 
 settings = Settings()
 settings.data_dir.mkdir(parents=True, exist_ok=True)
+
+
+# Aankdo's users are in India, but Cloud Run's clock is UTC. Use Indian time for "today"
+# so demo data, the dashboard and saved ledger rows don't lag a day behind between
+# midnight and 5:30 AM IST.
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def today_ist() -> date:
+    return datetime.now(IST).date()

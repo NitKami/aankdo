@@ -1,8 +1,39 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { api } from '../api'
 import { useSession, useStartDemo } from '../App'
 import { DEMO_BUSINESSES } from '../businessTypes'
 import { Logo } from '../components/Layout'
+import { rupees } from '../format'
+
+const joinAnd = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0])
+
+// The demo shop's data is generated fresh each day, so the example answers are fetched
+// from the same data instead of being typed in. They always match what the demo says.
+function HeroLedger() {
+  const [p, setP] = useState(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => { api('/api/auth/demos/preview').then(setP).catch(() => setFailed(true)) }, [])
+
+  const udhaar = p?.top_udhaar
+    ? `${p.top_udhaar.customer} ka ${rupees(p.top_udhaar.amount)} baaki hai, ${p.top_udhaar.since} se. Unhe is hafte yaad dilaiye.`
+    : 'Naam, rakam aur kab se baaki hai, sab ek jagah. Kisko pehle yaad dilana hai, woh bhi.'
+  const items = p?.running_out || []
+  const stock = items.length
+    ? `${joinAnd(items.map((a) => a.item))} ${items.length > 1 ? 'have' : 'has'} under ${Math.floor(Math.max(...items.map((a) => a.days_left))) + 1} days of stock left. Order about ${joinAnd(items.map((a) => a.suggested_order))} units.`
+    : 'The items close to running out, how many days they will last, and how much to order.'
+  const loading = !p && !failed
+
+  return (
+    <div className="hero-ledger" aria-hidden="true">
+      <div className="ledger-line"><span>Q.</span> Sabse zyada udhaar kiska baaki hai?</div>
+      <div className={`ledger-line answer ${loading ? 'ledger-loading' : ''}`}><span>A.</span> {loading ? '…' : udhaar}</div>
+      <div className="ledger-line"><span>Q.</span> Which items will run out this week?</div>
+      <div className={`ledger-line answer ${loading ? 'ledger-loading' : ''}`}><span>A.</span> {loading ? '…' : stock}</div>
+      {p && <div className="ledger-note">Live from the Sharma Kirana demo, today’s numbers</div>}
+    </div>
+  )
+}
 
 const FEATURES = [
   {
@@ -56,12 +87,7 @@ export default function Landing() {
           </div>
         </div>
 
-        <div className="hero-ledger" aria-hidden="true">
-          <div className="ledger-line"><span>Q.</span> Sabse zyada udhaar kiska baaki hai?</div>
-          <div className="ledger-line answer"><span>A.</span> Rakesh Kumar ka ₹8,445 baaki hai, June se. Unhe is hafte yaad dilaiye.</div>
-          <div className="ledger-line"><span>Q.</span> Which items will run out this week?</div>
-          <div className="ledger-line answer"><span>A.</span> Toor Dal and Parle-G have under 2 days of stock left. Order about 230 and 320 units.</div>
-        </div>
+        <HeroLedger />
       </section>
 
       <section className="demos" id="demos">
